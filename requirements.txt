@@ -1,0 +1,4 @@
+pandas
+onnxruntime
+numpy
+pyarrow

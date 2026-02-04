@@ -1,0 +1,109 @@
+{
+  "model_metadata": {
+    "name": "Job_Failure_Predictor",
+    "version": "1.0.0",
+    "description": "Binary classifier for predicting job failure from cluster snapshot features. Exported to ONNX for portable inference.",
+    "framework": "ONNX (Opset 17)"
+  },
+  "task": {
+    "type": "binary_classification",
+    "positive_class": "failed",
+    "negative_class": "not_failed",
+    "decision_threshold": 0.5,
+    "output_probability": "sigmoid(logits)"
+  },
+  "input_spec": {
+    "inputs": [
+      {
+        "name": "x_num",
+        "dtype": "float32",
+        "shape": ["batch", 17],
+        "description": "Normalized numeric feature vector (StandardScaler). Feature order is defined in feature_spec.numeric_cols."
+      },
+      {
+        "name": "x_bitmap",
+        "dtype": "float32",
+        "shape": ["batch", 1024],
+        "description": "Vector feature: padded/truncated SU/server bitmap (length fixed by bundle.json su_bitmap_len). Included when vector_encoder != 'none'."
+      },
+      {
+        "name": "x_conn",
+        "dtype": "float32",
+        "shape": ["batch", 256],
+        "description": "Vector feature: padded/truncated connectivity/leaf-uplink vector (length fixed by bundle.json conn_flat_len). Included when vector_encoder != 'none'."
+      }
+    ],
+    "preprocessing": {
+      "numeric_normalization": {
+        "type": "standard_scaler",
+        "formula": "(x - mean) / scale",
+        "parameters_source": "bundle.json (scaler_mean, scaler_scale)",
+        "notes": "scale values of 0 must be treated as 1 to avoid division by zero."
+      },
+      "vector_padding": {
+        "type": "pad_or_truncate",
+        "pad_value": 0.0,
+        "lengths_source": "bundle.json (su_bitmap_len, conn_flat_len)"
+      }
+    }
+  },
+  "output_spec": {
+    "outputs": [
+      {
+        "name": "logits",
+        "dtype": "float32",
+        "shape": ["batch"],
+        "description": "Raw model output before sigmoid. Convert to probability with sigmoid."
+      }
+    ],
+    "postprocessing": {
+      "probability": "sigmoid(logits)",
+      "prediction": "failed if probability >= decision_threshold else not_failed"
+    }
+  },
+  "feature_spec": {
+    "numeric_cols": [
+      "f20_requested_nodes",
+      "f2_mean_util",
+      "f3_diff_max_min_util",
+      "f4_cv_util",
+      "f5_ratio_max_to_mean_workload",
+      "f6_mean_uplink_util",
+      "f7_diff_max_min_uplink_util",
+      "f8_cv_uplink_util",
+      "f9_mean_combined_util",
+      "f10_resource_imbalance",
+      "f11_bottleneck_ratio",
+      "f12_frag_spread_sus",
+      "f13_frag_wasted",
+      "f14_frag_su_sparseness",
+      "f15_total_servers_used",
+      "f16_total_sus_used",
+      "f17_total_uplink_utilized"
+    ],
+    "feature_descriptions": {
+      "f20_requested_nodes": "Requested number of nodes for the job (job demand signal).",
+      "f2_mean_util": "Mean server utilization across all SUs (overall compute load).",
+      "f3_diff_max_min_util": "Max minus min server utilization across SUs (utilization imbalance).",
+      "f4_cv_util": "Coefficient of variation of server utilization across SUs (relative imbalance).",
+      "f5_ratio_max_to_mean_workload": "Max / mean servers-used across SUs (workload skew).",
+      "f6_mean_uplink_util": "Mean uplink utilization across SUs (network load).",
+      "f7_diff_max_min_uplink_util": "Max minus min uplink utilization across SUs (uplink imbalance).",
+      "f8_cv_uplink_util": "Coefficient of variation of uplink utilization across SUs (relative uplink imbalance).",
+      "f9_mean_combined_util": "Average of mean server util and mean uplink util (combined load proxy).",
+      "f10_resource_imbalance": "Absolute difference between mean server util and mean uplink util (resource mismatch).",
+      "f11_bottleneck_ratio": "Mean uplink util divided by mean server util (0 if mean server util is 0).",
+      "f12_frag_spread_sus": "SU spread vs ideal packing for current load (fragmentation by spread).",
+      "f13_frag_wasted": "Stranded capacity in partially-used SUs relative to used load (fragmentation by waste).",
+      "f14_frag_su_sparseness": "Weighted intra-SU sparseness (may be near 0 depending on placement representation).",
+      "f15_total_servers_used": "Total number of servers currently used across the cluster (global load).",
+      "f16_total_sus_used": "Total number of SUs with any usage (spread of usage).",
+      "f17_total_uplink_utilized": "Total amount of uplink capacity utilized (aggregate network usage)."
+    }
+  },
+  "artifacts": {
+    "onnx_model": "artifacts/model.onnx",
+    "preprocessing_bundle": "artifacts/bundle.json",
+    "notes": "bundle.json is required to reproduce training-time preprocessing (feature order, scaler parameters, vector lengths, threshold)."
+  }
+}

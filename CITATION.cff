@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+authors:
+  - family-names: "Patas"
+    given-names: "Alexandros"
+    affiliation: "University of Thessaly"
+    email: patras@uth.gr
+    orcid: 'https://orcid.org/0009-0001-4939-3154'
+  - family-names: "Syrivelis"
+    given-names: "Dimitris"
+    affiliation: "NVIDIA"
+    orcid: 'https://orcid.org/0000-0002-2344-5665'
+  - family-names: "Terzenidis"
+    given-names: "Nikolaos"
+    affiliation: "NVIDIA"
+    orcid: 'https://orcid.org/0000-0001-8180-3953'
+repository-code: >-
+  https://github.com/mlsysops-eu/model-job-placement-failure-prediction
+title: "ML Model for Predicting Job Placement Failures in Datacenter Clusters"
+version: 1.0.0
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.18486169
+doi: 10.5281/zenodo.18486169
+date-released: '2026-02-04'
